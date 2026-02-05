@@ -220,46 +220,49 @@
                     <label class="text-sm font-medium text-slate-600 flex flex-col gap-1">
                         Delivery Method
                         <select name="email_provider"
+                                data-email-provider-select
                                 class="rounded border border-slate-300 px-3 py-2 focus:border-sky-500 focus:ring-sky-500">
                             <option value="smtp" {% if provider == 'smtp' %}selected{% endif %}>SMTP</option>
                             <option value="mailtrap_api" {% if provider == 'mailtrap_api' %}selected{% endif %}>Mailtrap API</option>
                         </select>
                     </label>
-                    <div class="grid gap-4 md:grid-cols-2">
+                    <div data-smtp-fields class="space-y-4">
+                        <div class="grid gap-4 md:grid-cols-2">
+                            <label class="text-sm font-medium text-slate-600 flex flex-col gap-1">
+                                SMTP Host
+                                <input type="text" name="smtp_host" value="{{ config.smtp_host or '' }}"
+                                       class="rounded border border-slate-300 px-3 py-2 focus:border-sky-500 focus:ring-sky-500">
+                            </label>
+                            <label class="text-sm font-medium text-slate-600 flex flex-col gap-1">
+                                SMTP Port
+                                <input type="number" name="smtp_port" value="{{ config.smtp_port or '' }}"
+                                       class="rounded border border-slate-300 px-3 py-2 focus:border-sky-500 focus:ring-sky-500">
+                            </label>
+                        </div>
                         <label class="text-sm font-medium text-slate-600 flex flex-col gap-1">
-                            SMTP Host
-                            <input type="text" name="smtp_host" value="{{ config.smtp_host or '' }}"
+                            Username
+                            <input type="text" name="smtp_username" value="{{ config.smtp_username or '' }}"
                                    class="rounded border border-slate-300 px-3 py-2 focus:border-sky-500 focus:ring-sky-500">
                         </label>
                         <label class="text-sm font-medium text-slate-600 flex flex-col gap-1">
-                            SMTP Port
-                            <input type="number" name="smtp_port" value="{{ config.smtp_port or '' }}"
+                            Password <span class="text-xs text-slate-400">(kosongkan untuk mempertahankan)</span>
+                            <input type="password" name="smtp_password"
                                    class="rounded border border-slate-300 px-3 py-2 focus:border-sky-500 focus:ring-sky-500">
                         </label>
-                    </div>
-                    <label class="text-sm font-medium text-slate-600 flex flex-col gap-1">
-                        Username
-                        <input type="text" name="smtp_username" value="{{ config.smtp_username or '' }}"
-                               class="rounded border border-slate-300 px-3 py-2 focus:border-sky-500 focus:ring-sky-500">
-                    </label>
-                    <label class="text-sm font-medium text-slate-600 flex flex-col gap-1">
-                        Password <span class="text-xs text-slate-400">(kosongkan untuk mempertahankan)</span>
-                        <input type="password" name="smtp_password"
-                               class="rounded border border-slate-300 px-3 py-2 focus:border-sky-500 focus:ring-sky-500">
-                    </label>
-                    <div class="flex flex-wrap gap-6 text-sm font-medium text-slate-600">
-                        <label class="flex items-center gap-2">
-                            <input type="hidden" name="smtp_use_tls" value="0">
-                            <input type="checkbox" name="smtp_use_tls" value="1" class="h-4 w-4 rounded border-slate-400 text-sky-600"
-                                   {% if config.smtp_use_tls %}checked{% endif %}>
-                            Use STARTTLS
-                        </label>
-                        <label class="flex items-center gap-2">
-                            <input type="hidden" name="smtp_use_ssl" value="0">
-                            <input type="checkbox" name="smtp_use_ssl" value="1" class="h-4 w-4 rounded border-slate-400 text-sky-600"
-                                   {% if config.smtp_use_ssl %}checked{% endif %}>
-                            Use SSL
-                        </label>
+                        <div class="flex flex-wrap gap-6 text-sm font-medium text-slate-600">
+                            <label class="flex items-center gap-2">
+                                <input type="hidden" name="smtp_use_tls" value="0">
+                                <input type="checkbox" name="smtp_use_tls" value="1" class="h-4 w-4 rounded border-slate-400 text-sky-600"
+                                       {% if config.smtp_use_tls %}checked{% endif %}>
+                                Use STARTTLS
+                            </label>
+                            <label class="flex items-center gap-2">
+                                <input type="hidden" name="smtp_use_ssl" value="0">
+                                <input type="checkbox" name="smtp_use_ssl" value="1" class="h-4 w-4 rounded border-slate-400 text-sky-600"
+                                       {% if config.smtp_use_ssl %}checked{% endif %}>
+                                Use SSL
+                            </label>
+                        </div>
                     </div>
                     <label class="text-sm font-medium text-slate-600 flex flex-col gap-1">
                         From Email
@@ -272,7 +275,7 @@
                                   class="rounded border border-slate-300 px-3 py-2 focus:border-sky-500 focus:ring-sky-500">{{ config.global_emails or '' }}</textarea>
                     </label>
                     {% set sandbox_flag = True if config.mailtrap_sandbox is none else config.mailtrap_sandbox %}
-                    <div class="rounded border border-slate-200 bg-slate-50 p-4 space-y-3 text-sm text-slate-600">
+                    <div data-mailtrap-fields class="rounded border border-slate-200 bg-slate-50 p-4 space-y-3 text-sm text-slate-600">
                         <p class="text-xs uppercase font-semibold text-slate-500">Mailtrap API Settings</p>
                         <div class="grid gap-4 md:grid-cols-2">
                             <label class="flex flex-col gap-1">
@@ -313,4 +316,25 @@
         </div>
     </div>
 </section>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const select = document.querySelector('[data-email-provider-select]');
+    const smtpSection = document.querySelector('[data-smtp-fields]');
+    const mailtrapSection = document.querySelector('[data-mailtrap-fields]');
+    if (!select) {
+        return;
+    }
+    function toggleSections() {
+        const provider = select.value || 'smtp';
+        if (smtpSection) {
+            smtpSection.style.display = provider === 'smtp' ? '' : 'none';
+        }
+        if (mailtrapSection) {
+            mailtrapSection.style.display = provider === 'mailtrap_api' ? '' : 'none';
+        }
+    }
+    select.addEventListener('change', toggleSections);
+    toggleSections();
+});
+</script>
 {% endblock %}
