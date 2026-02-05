@@ -4,16 +4,21 @@ on:
   push:
     branches:
       - main
+      - staging
   pull_request:
     branches:
       - main
+      - staging
 
 env:
   PYTHON_VERSION: "3.11"
+  DEPLOY_ENV: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    name: Build (${{ env.DEPLOY_ENV }})
+    environment: ${{ env.DEPLOY_ENV }}
 
     steps:
       - name: Checkout repository
