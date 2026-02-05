@@ -8,7 +8,7 @@ Flask-based IT asset tracking companion that keeps inventory data, scheduled not
 - Web dashboard for managing IT assets, notifications, and administrators.
 - PostgreSQL/Neon-first persistence with SQLite fallback for lightweight experimentation.
 - Automatic admin bootstrap (`manage.py init-db` + `run.py` guard) so the default account is always present.
-- Telegram and email notification hooks (via Flask-Mail and Telegram bot tokens) configurable through environment variables.
+- Telegram and email notification hooks configurable via the UI, with email delivery switchable between SMTP and Mailtrap Email API (great for Railway-style hosts that block SMTP ports).
 - Dockerfile + Compose definition for reproducible local development.
 - GitHub Actions pipeline that builds images and materializes `.env` files from environment secrets/variables per branch.
 
@@ -61,9 +61,14 @@ Make sure `context/.env` (loaded via `python-dotenv`) contains the values listed
 | `DB_OPTIONS` | Extra SQLAlchemy query parameters (e.g., `sslmode=require`). |
 | `ADMIN_USERNAME` | Email for the bootstrap administrator (normalized). |
 | `ADMIN_PASSWORD` | Secure password (min 12 chars). |
-| `DEFAULT_TG_TOKEN` / `DEFAULT_TG_CHAT_ID` | Optional Telegram notification defaults. |
 | `FLASK_DEBUG` | `true/false` toggle for debug mode. |
-| `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_USE_TLS`, `MAIL_USE_SSL` | Mail relay settings for email alerts. |
+| *(Notification settings)* | SMTP + Telegram tokens are stored in the database and editable through the Notification Settings UI—no env vars required unless you want to seed defaults (`DEFAULT_TG_TOKEN`, `MAIL_SERVER`, etc.). |
+
+## Notification Delivery Modes
+- Open **Settings → Email Notifications** and choose *SMTP* (default) or *Mailtrap API*.
+- SMTP uses Flask-Mail with TLS/SSL toggles plus username/password, ideal for services where port 587 is allowed.
+- Mailtrap API requires an API token and (for sandbox/testing) an Inbox ID, then sends emails via HTTPS using the official Mailtrap client—perfect for Railway and other providers that block outbound SMTP.
+- Telegram notifications continue to rely on Bot Token + Chat ID and remain unchanged.
 
 The GitHub Actions workflow (`.github/workflows/build.yml`) generates `context/.env` automatically during CI by reading the same keys from environment-scoped Secrets (sensitive) and Variables (non-sensitive).
 

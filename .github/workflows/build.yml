@@ -65,15 +65,7 @@ jobs:
               "DB_OPTIONS",
               "ADMIN_USERNAME",
               "ADMIN_PASSWORD",
-              "DEFAULT_TG_TOKEN",
-              "DEFAULT_TG_CHAT_ID",
               "FLASK_DEBUG",
-              "MAIL_SERVER",
-              "MAIL_PORT",
-              "MAIL_USERNAME",
-              "MAIL_PASSWORD",
-              "MAIL_USE_TLS",
-              "MAIL_USE_SSL",
           ]
 
           lines = [f"{key}={environ.get(key, '')}" for key in ordered_keys]
@@ -92,15 +84,7 @@ jobs:
           DB_OPTIONS: ${{ vars.DB_OPTIONS }}
           ADMIN_USERNAME: ${{ vars.ADMIN_USERNAME }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
-          DEFAULT_TG_TOKEN: ${{ secrets.DEFAULT_TG_TOKEN }}
-          DEFAULT_TG_CHAT_ID: ${{ secrets.DEFAULT_TG_CHAT_ID }}
           FLASK_DEBUG: ${{ vars.FLASK_DEBUG }}
-          MAIL_SERVER: ${{ vars.MAIL_SERVER }}
-          MAIL_PORT: ${{ vars.MAIL_PORT }}
-          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
-          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
-          MAIL_USE_TLS: ${{ vars.MAIL_USE_TLS }}
-          MAIL_USE_SSL: ${{ vars.MAIL_USE_SSL }}
 
       - name: Build Docker image
         run: docker build -t it-assets-management:ci -f Dockerfile .

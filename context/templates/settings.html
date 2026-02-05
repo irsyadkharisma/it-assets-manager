@@ -214,8 +214,17 @@
                     <input type="hidden" name="section" value="email">
                     <div>
                         <h3 class="text-xl font-semibold text-slate-900">Email Notifications</h3>
-                        <p class="text-sm text-slate-500">Konfigurasi SMTP untuk Mailtrap atau provider lain.</p>
+                        <p class="text-sm text-slate-500">Gunakan SMTP tradisional atau Mailtrap Email API (berguna saat host memblokir port 587).</p>
                     </div>
+                    {% set provider = (config.email_provider or 'smtp') %}
+                    <label class="text-sm font-medium text-slate-600 flex flex-col gap-1">
+                        Delivery Method
+                        <select name="email_provider"
+                                class="rounded border border-slate-300 px-3 py-2 focus:border-sky-500 focus:ring-sky-500">
+                            <option value="smtp" {% if provider == 'smtp' %}selected{% endif %}>SMTP</option>
+                            <option value="mailtrap_api" {% if provider == 'mailtrap_api' %}selected{% endif %}>Mailtrap API</option>
+                        </select>
+                    </label>
                     <div class="grid gap-4 md:grid-cols-2">
                         <label class="text-sm font-medium text-slate-600 flex flex-col gap-1">
                             SMTP Host
@@ -262,6 +271,31 @@
                         <textarea name="global_emails" rows="2"
                                   class="rounded border border-slate-300 px-3 py-2 focus:border-sky-500 focus:ring-sky-500">{{ config.global_emails or '' }}</textarea>
                     </label>
+                    {% set sandbox_flag = True if config.mailtrap_sandbox is none else config.mailtrap_sandbox %}
+                    <div class="rounded border border-slate-200 bg-slate-50 p-4 space-y-3 text-sm text-slate-600">
+                        <p class="text-xs uppercase font-semibold text-slate-500">Mailtrap API Settings</p>
+                        <div class="grid gap-4 md:grid-cols-2">
+                            <label class="flex flex-col gap-1">
+                                API Token
+                                <input type="text" name="mailtrap_token" value="{{ config.mailtrap_token or '' }}"
+                                       class="rounded border border-slate-300 px-3 py-2 focus:border-sky-500 focus:ring-sky-500"
+                                       placeholder="api key from mailtrap">
+                            </label>
+                            <label class="flex flex-col gap-1">
+                                Sandbox Inbox ID
+                                <input type="text" name="mailtrap_inbox_id" value="{{ config.mailtrap_inbox_id or '' }}"
+                                       class="rounded border border-slate-300 px-3 py-2 focus:border-sky-500 focus:ring-sky-500"
+                                       placeholder="e.g. 1501525">
+                            </label>
+                        </div>
+                        <label class="flex items-center gap-2">
+                            <input type="hidden" name="mailtrap_sandbox" value="0">
+                            <input type="checkbox" name="mailtrap_sandbox" value="1" class="h-4 w-4 rounded border-slate-400 text-sky-600"
+                                   {% if sandbox_flag %}checked{% endif %}>
+                            Use Mailtrap Sandbox (Email Testing)
+                        </label>
+                        <p class="text-xs text-slate-500">Saat memilih Mailtrap API, aplikasi akan mengirim email melalui HTTP sehingga aman untuk platform yang memblokir SMTP.</p>
+                    </div>
                     <div class="flex justify-end">
                         <button class="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Save Email</button>
                     </div>

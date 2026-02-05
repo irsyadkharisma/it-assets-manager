@@ -529,6 +529,11 @@ def update_notifications():
         set_text('tg_chat_id', 'tg_chat_id')
 
     if section in {'all', 'email'}:
+        if 'email_provider' in request.form:
+            provider = (request.form.get('email_provider') or 'smtp').strip().lower()
+            if provider not in {'smtp', 'mailtrap_api'}:
+                provider = 'smtp'
+            config.email_provider = provider
         set_text('smtp_host', 'smtp_host')
         set_int('smtp_port', 'smtp_port')
         set_text('smtp_username', 'smtp_username')
@@ -542,6 +547,9 @@ def update_notifications():
             config.smtp_use_ssl = False
         set_text('from_email', 'from_email')
         set_text('global_emails', 'global_emails')
+        set_text('mailtrap_token', 'mailtrap_token')
+        set_text('mailtrap_inbox_id', 'mailtrap_inbox_id')
+        set_bool('mailtrap_sandbox', 'mailtrap_sandbox')
 
     if not config.id:
         db.session.add(config)

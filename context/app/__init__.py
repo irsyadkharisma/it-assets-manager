@@ -8,7 +8,7 @@ from flask_login import LoginManager
 from flask_apscheduler import APScheduler
 from flask_wtf.csrf import CSRFProtect, generate_csrf
 from dotenv import load_dotenv
-from sqlalchemy import text
+from sqlalchemy import text, inspect as sa_inspect
 from flask_mail import Mail
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -39,9 +39,12 @@ def str_to_bool(value, default=False):
     return value.strip().lower() in {'1', 'true', 'yes', 'on'}
 
 def ensure_config_columns():
-    """Lightweight migration helper to keep Config table in sync."""
+    """Ensure Config table always has the latest optional columns."""
     engine = db.engine
-    if engine.dialect.name != 'sqlite':
+    inspector = sa_inspect(engine)
+    try:
+        existing = {col['name'] for col in inspector.get_columns('config')}
+    except Exception:
         return
 
     required_columns = {
@@ -54,12 +57,23 @@ def ensure_config_columns():
         'from_email': 'TEXT',
         'brand_name': 'TEXT',
         'brand_tagline': 'TEXT',
+        'email_provider': 'TEXT',
+        'mailtrap_token': 'TEXT',
+        'mailtrap_inbox_id': 'TEXT',
+        'mailtrap_sandbox': 'BOOLEAN DEFAULT 1',
     }
 
+    missing = [column for column in required_columns if column not in existing]
+    if not missing:
+        return
+
+    dialect = engine.dialect.name
     with engine.connect() as conn:
-        existing = {row[1] for row in conn.execute(text("PRAGMA table_info(config)"))}
-        for column, ddl in required_columns.items():
-            if column not in existing:
+        for column in missing:
+            ddl = required_columns[column]
+            if dialect in {'postgresql', 'postgres'}:
+                conn.execute(text(f"ALTER TABLE config ADD COLUMN IF NOT EXISTS {column} {ddl}"))
+            else:
                 conn.execute(text(f"ALTER TABLE config ADD COLUMN {column} {ddl}"))
 
 def ensure_asset_columns():
@@ -113,6 +127,7 @@ def seed_notification_config():
         tg_token=os.getenv('DEFAULT_TG_TOKEN'),
         tg_chat_id=os.getenv('DEFAULT_TG_CHAT_ID'),
         global_emails=os.getenv('DEFAULT_GLOBAL_EMAILS'),
+        email_provider=os.getenv('EMAIL_PROVIDER', 'smtp'),
         smtp_host=os.getenv('MAIL_SERVER'),
         smtp_port=int(port) if port else None,
         smtp_username=os.getenv('MAIL_USERNAME'),
@@ -122,6 +137,9 @@ def seed_notification_config():
         from_email=os.getenv('MAIL_DEFAULT_SENDER'),
         brand_name=os.getenv('DEFAULT_BRAND_NAME', 'DLI Assets'),
         brand_tagline=os.getenv('DEFAULT_BRAND_TAGLINE', 'Data Lab Indonesia'),
+        mailtrap_token=os.getenv('MAILTRAP_API_TOKEN'),
+        mailtrap_inbox_id=os.getenv('MAILTRAP_INBOX_ID'),
+        mailtrap_sandbox=str_to_bool(os.getenv('MAILTRAP_SANDBOX'), default=True),
     )
     db.session.add(config)
     db.session.commit()

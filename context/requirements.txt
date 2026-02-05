@@ -24,6 +24,7 @@ qrcode==8.2
 requests==2.32.5
 openpyxl==3.1.5
 reportlab==4.2.5
+mailtrap
 setuptools==80.10.2
 six==1.17.0
 SQLAlchemy==2.0.46

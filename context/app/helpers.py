@@ -42,7 +42,7 @@ def _mail_overrides(config):
         'MAIL_DEFAULT_SENDER': config.from_email or current_app.config.get('MAIL_DEFAULT_SENDER'),
     }
 
-def send_email_message(config, recipients, subject, body):
+def _send_email_via_smtp(config, recipients, subject, body):
     if not recipients:
         raise RuntimeError("Provide at least one recipient address.")
 
@@ -68,6 +68,53 @@ def send_email_message(config, recipients, subject, body):
                     app.config.pop(key, None)
                 else:
                     app.config[key] = value
+
+
+def _send_email_via_mailtrap_api(config, recipients, subject, body):
+    try:
+        import mailtrap as mt
+    except ImportError as exc:
+        raise RuntimeError("Install the 'mailtrap' package to use Mailtrap API delivery.") from exc
+
+    if not config.mailtrap_token:
+        raise RuntimeError("Mailtrap API token is missing.")
+
+    sender_email = config.from_email or current_app.config.get('MAIL_DEFAULT_SENDER')
+    if not sender_email:
+        raise RuntimeError("Set a sender email before sending notifications.")
+
+    sender_name = config.brand_name or "DLI Assets"
+    mail = mt.Mail(
+        sender=mt.Address(email=sender_email, name=sender_name),
+        to=[mt.Address(email=addr) for addr in recipients],
+        subject=subject,
+        text=body,
+        category="Asset Notifications",
+    )
+
+    sandbox_mode = True if config.mailtrap_sandbox is None else bool(config.mailtrap_sandbox)
+    client_kwargs = {"token": config.mailtrap_token, "sandbox": sandbox_mode}
+    if sandbox_mode:
+        if not config.mailtrap_inbox_id:
+            raise RuntimeError("Mailtrap sandbox requires an inbox ID.")
+        try:
+            client_kwargs["inbox_id"] = int(str(config.mailtrap_inbox_id).strip())
+        except ValueError:
+            client_kwargs["inbox_id"] = config.mailtrap_inbox_id
+
+    client = mt.MailtrapClient(**client_kwargs)
+    response = client.send(mail)
+    status = getattr(response, "status_code", None)
+    if status and status >= 400:
+        raise RuntimeError(f"Mailtrap API error ({status}): {getattr(response, 'text', response)}")
+
+
+def send_email_message(config, recipients, subject, body):
+    provider = (config.email_provider or 'smtp').lower()
+    if provider == 'mailtrap_api':
+        _send_email_via_mailtrap_api(config, recipients, subject, body)
+        return
+    _send_email_via_smtp(config, recipients, subject, body)
 
 def _collect_recipients(*parts):
     recipients = []
@@ -174,7 +221,7 @@ def run_expiry_check(app):
             expiry_line = f"Akan berakhir dalam {days_text} pada {expiry_text_dash}."
 
             recipients = _collect_recipients(config.global_emails, asset.emails)
-            if recipients and config.smtp_host:
+            if recipients:
                 try:
                     body = compose_email_body(asset, expiry_line)
                     send_email_message(config, recipients, subject, body)
