@@ -1,0 +1,89 @@
+{% extends 'layout.html' %}
+{% block content %}
+<h2>DLI Notification Settings</h2>
+<form action="/notifications" method="POST" class="bg-white p-4 border rounded shadow-sm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <h4>Telegram</h4>
+            <div class="mb-3">
+                <label class="form-label">Bot Token</label>
+                <input type="text" name="tg_token" class="form-control" value="{{ config.tg_token or '' }}">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Default Chat ID</label>
+                <input type="text" name="tg_chat_id" class="form-control" value="{{ config.tg_chat_id or '' }}">
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <h4>Email (SMTP)</h4>
+            <div class="mb-3">
+                <label class="form-label">SMTP Host</label>
+                <input type="text" name="smtp_host" class="form-control" value="{{ config.smtp_host or '' }}">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">SMTP Port</label>
+                <input type="number" name="smtp_port" class="form-control" value="{{ config.smtp_port or '' }}">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Username</label>
+                <input type="text" name="smtp_username" class="form-control" value="{{ config.smtp_username or '' }}">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Password <small class="text-muted">(leave blank to keep current)</small></label>
+                <input type="password" name="smtp_password" class="form-control" value="">
+            </div>
+            <div class="mb-3 d-flex gap-4">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="smtp_use_tls" id="useTLS" {% if config.smtp_use_tls %}checked{% endif %}>
+                    <label class="form-check-label" for="useTLS">Use STARTTLS</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="smtp_use_ssl" id="useSSL" {% if config.smtp_use_ssl %}checked{% endif %}>
+                    <label class="form-check-label" for="useSSL">Use SSL</label>
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">From Email</label>
+                <input type="email" name="from_email" class="form-control" value="{{ config.from_email or '' }}">
+            </div>
+        </div>
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Global Admin Emails (comma separated)</label>
+        <textarea name="global_emails" class="form-control" rows="2">{{ config.global_emails or '' }}</textarea>
+    </div>
+    <button type="submit" class="btn btn-success">Save Configuration</button>
+</form>
+
+<div class="row g-4 mt-3">
+    <div class="col-lg-6">
+        <div class="bg-white p-4 border rounded shadow-sm h-100">
+            <h5 class="d-flex justify-content-between align-items-center">
+                Telegram Test
+                <span class="badge bg-secondary">Requires Bot + Chat ID</span>
+            </h5>
+            <form action="/notifications/test/telegram" method="POST" class="mt-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label class="form-label">Chat ID (optional override)</label>
+                <input type="text" name="test_tg_chat_id" class="form-control mb-3" placeholder="Defaults to saved chat ID">
+                <button class="btn btn-outline-primary w-100">Send Telegram Test</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="bg-white p-4 border rounded shadow-sm h-100">
+            <h5 class="d-flex justify-content-between align-items-center">
+                Email Test
+                <span class="badge bg-secondary">Requires SMTP setup</span>
+            </h5>
+            <form action="/notifications/test/email" method="POST" class="mt-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label class="form-label">Recipient(s)</label>
+                <input type="text" name="test_email" class="form-control mb-3" placeholder="user@example.com, another@example.com">
+                <button class="btn btn-outline-primary w-100">Send Email Test</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

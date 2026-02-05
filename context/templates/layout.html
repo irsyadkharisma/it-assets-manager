@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>DLI IT Asset Manager</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" integrity="sha512-pM8ckD59Q9j1ZBOqVakiobP6KyHR+Y6z3Y0JVpaz6RtZpmjHtkobaN6D+PfYZ7R6pujISiFDUFxIr05o2N8S5A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link href="https://unpkg.com/gridjs/dist/theme/mermaid.min.css" rel="stylesheet" />
+    <script src="https://unpkg.com/gridjs/dist/gridjs.umd.js"></script>
+    <style>
+        body { font-family: 'Roboto', 'Helvetica Neue', Arial, sans-serif; }
+        .sidebar-link { display:flex; align-items:center; gap:0.5rem; border-radius:0.5rem; padding:0.5rem 0.75rem; color: rgb(203 213 225); transition: background 0.2s,color 0.2s; }
+        .sidebar-link:hover { background:#334155; color:#fff; }
+        .calendar-btn { position:absolute; top:0; bottom:0; right:0; width:2.5rem; border:0; border-left:1px solid #e2e8f0; background:#f8fafc; color:#475569; border-radius:0 .5rem .5rem 0; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+        .calendar-btn::before { content:"\f073"; font-family:"Font Awesome 6 Free"; font-weight:900; font-size:0.95rem; }
+        .calendar-btn:hover { color:#1d4ed8; background:#e2e8f0; }
+        .calendar-btn:focus { outline:2px solid #60a5fa; outline-offset:2px; }
+        .required-label::after { content:" *"; color:#dc2626; font-weight:600; }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-900">
+    <aside class="fixed inset-y-0 left-0 w-64 bg-slate-900 text-white flex flex-col p-6 space-y-6 overflow-y-auto">
+        <div>
+            <p class="text-xl font-semibold">{{ brand_name }}</p>
+            <p class="text-sm text-slate-400">{{ brand_tagline }}</p>
+        </div>
+        <nav class="flex-1 space-y-2">
+            <a class="sidebar-link" href="/assets"><i class="fa-solid fa-box-archive"></i><span>Assets</span></a>
+            <a class="sidebar-link" href="/categories"><i class="fa-solid fa-layer-group"></i><span>Reference Data</span></a>
+            <a class="sidebar-link" href="/settings"><i class="fa-solid fa-gear"></i><span>Settings</span></a>
+            <a class="sidebar-link" href="/account/security"><i class="fa-solid fa-lock"></i><span>Account Security</span></a>
+            <a class="sidebar-link text-red-300 hover:text-red-200" href="/logout"><i class="fa-solid fa-arrow-right-from-bracket"></i><span>Logout</span></a>
+        </nav>
+        <div class="space-y-3 text-sm">
+            <div class="rounded-lg border border-slate-700/50 px-3 py-2 text-slate-400">
+                <p class="text-xs uppercase tracking-wide text-slate-500">Product</p>
+                <p class="text-white font-semibold">IT Asset Notifier</p>
+                <a href="mailto:irsyadkh@gmail.com" class="text-sky-300 hover:text-sky-200">irsyadkh@gmail.com</a>
+            </div>
+        </div>
+    </aside>
+    <main class="ml-64 h-screen overflow-y-auto p-10 space-y-4">
+        {% with flashes = get_flashed_messages(with_categories=True) %}
+            {% if flashes %}
+                {% for category, message in flashes %}
+                    {% if category != 'login' %}
+                        <div class="rounded border border-sky-200 bg-sky-50 px-4 py-3 text-slate-900 text-sm">{{ message }}</div>
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

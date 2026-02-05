@@ -1,0 +1,391 @@
+{% extends 'layout.html' %}
+{% block content %}
+<section class="space-y-8">
+    <header class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <h2 class="text-3xl font-semibold text-slate-900">Daftar Aset</h2>
+            <p class="text-sm text-slate-500">Inventaris aset dengan pengingat</p>
+        </div>
+    </header>
+
+    <datalist id="deputy-options">
+        {% for deputy in deputy_options %}
+        <option value="{{ deputy }}">
+        {% endfor %}
+    </datalist>
+
+    <div class="flex flex-col gap-2">
+        <label class="text-sm font-medium text-slate-600 w-full md:w-1/2">
+            Cari
+            <input id="table-search" type="text" placeholder="Cari platform, vendor, PIC..." class="mt-1 w-full rounded border border-slate-300 bg-white px-3 py-2 text-slate-800 focus:border-sky-500 focus:ring-sky-500">
+        </label>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-end gap-3">
+        <a href="/assets/export/pdf" class="rounded border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
+            <i class="fa-solid fa-file-pdf mr-2"></i>Export PDF
+        </a>
+        <a href="/assets/export/excel" class="rounded border border-emerald-300 px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50">
+            <i class="fa-solid fa-file-excel mr-2"></i>Export Excel
+        </a>
+        {% if current_user.can_edit %}
+        <button class="rounded bg-sky-600 px-4 py-2 font-medium text-white hover:bg-sky-700" id="open-add-modal">
+            <i class="fa-solid fa-plus mr-2"></i>Add Asset
+        </button>
+        {% endif %}
+    </div>
+
+    <div id="assets-grid" class="rounded-2xl bg-white p-4 shadow"></div>
+
+    {% if current_user.can_edit %}
+    <div id="asset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
+        <div class="w-full max-w-4xl rounded-2xl bg-white p-6 shadow-xl">
+            <div class="mb-4 flex items-center justify-between">
+                <h3 class="text-xl font-semibold text-slate-900" id="modal-title">Kelola Aset</h3>
+                <button id="close-modal" class="text-slate-500 hover:text-slate-800">&times;</button>
+            </div>
+            <form id="asset-form" method="POST" class="grid gap-4 md:grid-cols-2 text-sm text-slate-700">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label class="flex flex-col gap-1">
+                    <span class="required-label">Nama Asset</span>
+                    <input type="text" name="name" required class="rounded border border-slate-300 px-3 py-2 focus:border-sky-500 focus:ring-sky-500">
+                </label>
+                <label class="flex flex-col gap-1">
+                    <span class="required-label">Tipe/Kategori</span>
+                    <select name="category" required class="rounded border border-slate-300 px-3 py-2 focus:border-sky-500 focus:ring-sky-500">
+                        <option value="" disabled selected hidden>Pilih kategori</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat.name }}">{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label class="flex flex-col gap-1">
+                    <span class="required-label">Project</span>
+                    <input type="text" name="project_name" required class="rounded border border-slate-300 px-3 py-2 focus:border-sky-500 focus:ring-sky-500">
+                </label>
+                <label class="flex flex-col gap-1">
+                    <span class="required-label">Deputy</span>
+                    <input type="text" name="deputy" list="deputy-options" required class="rounded border border-slate-300 px-3 py-2 focus:border-sky-500 focus:ring-sky-500">
+                </label>
+                <label class="flex flex-col gap-1">
+                    <span class="required-label">Vendor</span>
+                    <input type="text" name="vendor" required class="rounded border border-slate-300 px-3 py-2 focus:border-sky-500 focus:ring-sky-500">
+                </label>
+                <label class="flex flex-col gap-1">
+                    <span class="required-label">Billing Cycle</span>
+                    <select name="billing_cycle" required class="rounded border border-slate-300 px-3 py-2 focus:border-sky-500 focus:ring-sky-500">
+                        <option value="" disabled selected hidden>Pilih siklus</option>
+                        {% for cycle in billing_cycles %}
+                        <option value="{{ cycle.name }}">{{ cycle.name }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label class="flex flex-col gap-1">
+                    TOR Link (optional)
+                    <input type="url" name="tor_link" placeholder="https://..." class="rounded border border-slate-300 px-3 py-2 focus:border-sky-500 focus:ring-sky-500">
+                </label>
+                <label class="flex flex-col gap-1">
+                    <span class="required-label">Mulai (dd/mm/yyyy)</span>
+                    <div class="date-input-group relative">
+                        <input type="text" name="start_date" placeholder="dd/mm/yyyy" required class="date-picker w-full rounded border border-slate-300 px-3 py-2 pr-12 focus:border-sky-500 focus:ring-sky-500">
+                        <button type="button" class="calendar-btn date-toggle" aria-label="Open calendar"></button>
+                    </div>
+                </label>
+                <label class="flex flex-col gap-1">
+                    <span class="required-label">Berakhir (dd/mm/yyyy)</span>
+                    <div class="date-input-group relative">
+                        <input type="text" name="expiry" placeholder="dd/mm/yyyy" required class="date-picker w-full rounded border border-slate-300 px-3 py-2 pr-12 focus:border-sky-500 focus:ring-sky-500">
+                        <button type="button" class="calendar-btn date-toggle" aria-label="Open calendar"></button>
+                    </div>
+                </label>
+                <label class="flex flex-col gap-1">
+                    <span class="required-label">Cost (Rp)</span>
+                    <input type="number" step="0.01" min="0" name="annual_cost" required class="rounded border border-slate-300 px-3 py-2 focus:border-sky-500 focus:ring-sky-500">
+                </label>
+                <label class="flex flex-col gap-1">
+                    <span class="required-label">PIC IT</span>
+                    <input type="text" name="pic_it" required class="rounded border border-slate-300 px-3 py-2 focus:border-sky-500 focus:ring-sky-500">
+                </label>
+                <label class="flex flex-col gap-1">
+                    <span class="required-label">PIC Project</span>
+                    <input type="text" name="pic_project" required class="rounded border border-slate-300 px-3 py-2 focus:border-sky-500 focus:ring-sky-500">
+                </label>
+                <label class="flex flex-col gap-1">
+                    <span class="required-label">PIC Emails (comma separated)</span>
+                    <input type="text" name="emails" required class="rounded border border-slate-300 px-3 py-2 focus:border-sky-500 focus:ring-sky-500">
+                </label>
+                <label class="flex flex-col gap-1 md:col-span-2">
+                    <span class="required-label">Notes</span>
+                    <input type="text" name="notes" required class="rounded border border-slate-300 px-3 py-2 focus:border-sky-500 focus:ring-sky-500">
+                </label>
+                <div class="md:col-span-2 flex justify-end gap-2">
+                    <button type="button" id="cancel-modal" class="rounded border border-slate-300 px-4 py-2 text-slate-700 hover:bg-slate-100">Cancel</button>
+                    <button class="rounded bg-sky-600 px-4 py-2 font-medium text-white hover:bg-sky-700" id="modal-submit">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+</section>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+const csrfToken = "{{ csrf_token() }}";
+const canEdit = {{ 'true' if current_user.can_edit else 'false' }};
+const assetsData = [
+{% for asset in assets %}
+{
+    id: {{ asset.id }},
+    name: {{ (asset.name or '')|tojson }},
+    category: {{ (asset.category or '')|tojson }},
+    project: {{ (asset.project_name or '')|tojson }},
+    deputy: {{ (asset.deputy or '')|tojson }},
+    vendor: {{ (asset.vendor or '')|tojson }},
+    start_display: {{ format_id_date(asset.start_date)|tojson }},
+    end_display: {{ format_id_date(asset.expiry_date)|tojson }},
+    start_raw: {{ (asset.start_date.strftime('%d/%m/%Y') if asset.start_date else '')|tojson }},
+    end_raw: {{ (asset.expiry_date.strftime('%d/%m/%Y') if asset.expiry_date else '')|tojson }},
+    days_left: {{ asset.days_left if asset.days_left is not none else 'null' }},
+    annual_cost: {{ asset.annual_cost if asset.annual_cost is not none else 'null' }},
+    billing_cycle: {{ (asset.billing_cycle or '')|tojson }},
+    tor_link: {{ (asset.tor_link or '')|tojson }},
+    pic_it: {{ (asset.pic_it or '')|tojson }},
+    pic_project: {{ (asset.pic_project or '')|tojson }},
+    emails: {{ (asset.emails or '')|tojson }},
+    notes: {{ (asset.notes or '')|tojson }},
+    notified: {{ 'true' if asset.notified else 'false' }}
+},
+{% endfor %}
+];
+
+const searchInput = document.getElementById('table-search');
+let filteredData = [...assetsData];
+
+function rupiah(value) {
+    if (value === null || value === undefined || value === '') return '—';
+    const formatted = Number(value).toLocaleString('id-ID');
+    return `Rp ${formatted}`;
+}
+
+function esc(value) {
+    if (value === null || value === undefined) return '';
+    return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function contacts(asset) {
+    const it = esc(asset.pic_it || '—');
+    const proj = esc(asset.pic_project || '—');
+    const emails = asset.emails ? `<div class="text-xs text-slate-500">${esc(asset.emails)}</div>` : '';
+    return `<div><div>IT: ${it}</div><div>Project: ${proj}</div>${emails}</div>`;
+}
+
+function torLinkCell(asset) {
+    if (!asset.tor_link) {
+        return '—';
+    }
+    const safeUrl = esc(asset.tor_link);
+    return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sky-600 hover:text-sky-800">
+                <i class="fa-solid fa-link"></i><span class="underline">TOR</span>
+            </a>`;
+}
+
+function statusBadge(asset) {
+    const days = asset.days_left;
+    let dayText = '<span class="text-xs text-slate-500">No expiry date</span>';
+    if (typeof days === 'number') {
+        let cls = 'text-emerald-600';
+        if (days <= 0) cls = 'text-red-700';
+        else if (days <= 14) cls = 'text-orange-800';
+        else if (days <= 30) cls = 'text-orange-600';
+        else if (days <= 60) cls = 'text-yellow-700';
+        const label = days <= 0 ? 'Expired today' : `${days} days left`;
+        dayText = `<span class="text-xs font-semibold ${cls}">${esc(label)}</span>`;
+    }
+    const statusLabel = asset.notified ? 'Alert Sent' : 'Active';
+    const statusColor = asset.notified ? 'border border-rose-300 text-rose-700 bg-rose-50' : 'border border-emerald-300 text-emerald-700 bg-emerald-50';
+    const statusChip = `<span class="inline-block rounded px-3 py-1 text-xs font-semibold ${statusColor}">${statusLabel}</span>`;
+    return `<div class="flex flex-col gap-1">${dayText}${statusChip}</div>`;
+}
+
+function actionsCell(asset) {
+    if (!canEdit) return '<span class="text-slate-400">-</span>';
+    return `
+        <div class="flex flex-wrap gap-2">
+            <button type="button" class="edit-btn rounded border border-slate-300 px-3 py-1 text-sm text-slate-700 hover:bg-slate-100" data-id="${asset.id}">Edit</button>
+            <button type="button" class="notify-btn notify-telegram rounded border border-sky-300 px-3 py-1 text-sm text-sky-700 hover:bg-sky-50" data-id="${asset.id}">
+                <i class="fa-brands fa-telegram mr-1"></i>Notify TG
+            </button>
+            <button type="button" class="notify-btn notify-email rounded border border-emerald-300 px-3 py-1 text-sm text-emerald-700 hover:bg-emerald-50" data-id="${asset.id}">
+                <i class="fa-solid fa-envelope mr-1"></i>Email
+            </button>
+        </div>
+    `;
+}
+
+function buildRows(data) {
+    return data.map((asset) => [
+        asset.name || '—',
+        gridjs.html(`<div class="space-y-1"><div class="font-medium">${esc(asset.project || '—')}</div><div class="text-xs text-slate-500">Deputy: ${esc(asset.deputy || '—')}</div></div>`),
+        asset.category || '—',
+        asset.vendor || '—',
+        asset.billing_cycle || '—',
+        asset.start_display || '—',
+        asset.end_display || '—',
+        rupiah(asset.annual_cost),
+        gridjs.html(torLinkCell(asset)),
+        gridjs.html(contacts(asset)),
+        asset.notes || '—',
+        gridjs.html(statusBadge(asset)),
+        gridjs.html(actionsCell(asset))
+    ]);
+}
+
+let gridInstance = new gridjs.Grid({
+    columns: [
+        'Nama Asset',
+        'Project & Deputy',
+        'Tipe/Kategori',
+        'Vendor',
+        'Billing Cycle',
+        'Mulai',
+        'Berakhir',
+        'Cost (Rp)',
+        'TOR Link',
+        'PIC IT & Project',
+        'Notes',
+        'Status',
+        { name: 'Actions', width: '170px' }
+    ],
+    data: buildRows(filteredData),
+    pagination: { limit: 10 },
+    sort: true,
+    resizable: true,
+    className: {
+        table: 'w-full text-sm',
+        th: 'text-xs uppercase tracking-wide text-slate-500 bg-slate-50',
+        td: 'align-top text-slate-800'
+    }
+}).render(document.getElementById('assets-grid'));
+
+function applyFilters() {
+    const searchValue = (searchInput?.value || '').toLowerCase();
+    filteredData = assetsData.filter(asset => {
+        const haystack = [
+            asset.name,
+            asset.category,
+            asset.project,
+            asset.deputy,
+            asset.vendor,
+            asset.pic_it,
+            asset.pic_project,
+            asset.emails,
+            asset.notes,
+            asset.tor_link,
+            asset.billing_cycle,
+            asset.start_display,
+            asset.end_display,
+            asset.days_left
+        ].join(' ').toLowerCase();
+        return !searchValue || haystack.includes(searchValue);
+    });
+    gridInstance.updateConfig({ data: buildRows(filteredData) }).forceRender();
+}
+
+searchInput?.addEventListener('input', applyFilters);
+
+function submitNotify(id, channel) {
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = channel === 'email' ? `/assets/${id}/notify/email` : `/assets/${id}/notify`;
+    form.innerHTML = `<input type="hidden" name="csrf_token" value="${csrfToken}">`;
+    document.body.appendChild(form);
+    form.submit();
+}
+
+const addBtn = document.getElementById('open-add-modal');
+const assetModal = document.getElementById('asset-modal');
+const assetForm = document.getElementById('asset-form');
+const modalTitle = document.getElementById('modal-title');
+const modalSubmit = document.getElementById('modal-submit');
+const closeModalBtn = document.getElementById('close-modal');
+const cancelModalBtn = document.getElementById('cancel-modal');
+
+function openEdit(asset) {
+    if (!assetModal || !assetForm) return;
+    assetForm.reset();
+    assetForm.action = `/assets/${asset.id}/update`;
+    modalTitle.textContent = 'Edit Asset';
+    modalSubmit.textContent = 'Save Changes';
+    assetForm.elements['name'].value = asset.name || '';
+    assetForm.elements['category'].value = asset.category || '';
+    assetForm.elements['project_name'].value = asset.project || '';
+    assetForm.elements['deputy'].value = asset.deputy || '';
+    assetForm.elements['vendor'].value = asset.vendor || '';
+    assetForm.elements['tor_link'].value = asset.tor_link || '';
+    assetForm.elements['start_date'].value = asset.start_raw || '';
+    assetForm.elements['expiry'].value = asset.end_raw || '';
+    assetForm.elements['annual_cost'].value = asset.annual_cost ?? '';
+    assetForm.elements['billing_cycle'].value = asset.billing_cycle || '';
+    assetForm.elements['pic_it'].value = asset.pic_it || '';
+    assetForm.elements['pic_project'].value = asset.pic_project || '';
+    assetForm.elements['emails'].value = asset.emails || '';
+    assetForm.elements['notes'].value = asset.notes || '';
+    assetModal.classList.remove('hidden');
+    assetModal.classList.add('flex');
+}
+
+function openCreate() {
+    if (!assetModal || !assetForm) return;
+    assetForm.reset();
+    assetForm.action = '/add_asset';
+    modalTitle.textContent = 'Add Asset';
+    modalSubmit.textContent = 'Create Asset';
+    assetModal.classList.remove('hidden');
+    assetModal.classList.add('flex');
+}
+
+function closeModal() {
+    assetModal?.classList.remove('flex');
+    assetModal?.classList.add('hidden');
+}
+
+document.addEventListener('click', (event) => {
+    const editBtn = event.target.closest('.edit-btn');
+    if (editBtn && canEdit) {
+        const id = Number(editBtn.dataset.id);
+        const asset = assetsData.find(item => item.id === id);
+        if (asset) openEdit(asset);
+    }
+    const notifyTg = event.target.closest('.notify-telegram');
+    if (notifyTg && canEdit) {
+        submitNotify(Number(notifyTg.dataset.id), 'telegram');
+    }
+    const notifyEmail = event.target.closest('.notify-email');
+    if (notifyEmail && canEdit) {
+        submitNotify(Number(notifyEmail.dataset.id), 'email');
+    }
+});
+
+closeModalBtn?.addEventListener('click', closeModal);
+cancelModalBtn?.addEventListener('click', closeModal);
+addBtn?.addEventListener('click', openCreate);
+
+flatpickr('.date-picker', { dateFormat: 'd/m/Y', allowInput: true });
+document.querySelectorAll('.date-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const input = btn.previousElementSibling;
+        if (input && input._flatpickr) {
+            input._flatpickr.open();
+        } else if (input) {
+            input.focus();
+        }
+    });
+});
+});
+</script>
+{% endblock %}
